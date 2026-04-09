@@ -1,3 +1,0 @@
-# This package is built with tsup (see package.json "build").
-# Use:  bun run build
-# Not: bun build   (that invokes Bun's bundler CLI, not npm scripts)
