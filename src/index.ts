@@ -1,4 +1,5 @@
 import { createProgram } from './cli.js';
+import { formatError } from './utils/errors.js';
 
 const program = createProgram();
 
@@ -8,8 +9,9 @@ program
     process.exit(process.exitCode ?? 0);
   })
   .catch((err: unknown) => {
-    if (err instanceof Error && err.message) {
-      console.error(err.message);
+    const message = formatError(err);
+    if (message) {
+      console.error(message);
     }
     process.exit(1);
   });

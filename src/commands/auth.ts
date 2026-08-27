@@ -37,7 +37,14 @@ export function createAuthCommand(): Command {
     .argument('[key]', `Setting to configure: ${VALID_KEYS.join(', ')}`)
     .argument('[value]', 'Value to set')
     .action(async (key: string | undefined, value: string | undefined) => {
-      if (key && value) {
+      if (key === 'private-key' && value) {
+        console.error(
+          chalk.red(
+            'Private keys must not be supplied as command-line arguments. Run `nado auth set` interactively or use the PRIVATE_KEY environment variable.',
+          ),
+        );
+        process.exitCode = 1;
+      } else if (key && value) {
         setKeyValue(key, value);
       } else if (key) {
         console.error(chalk.red(`Usage: nado auth set <key> <value>`));

@@ -26,7 +26,7 @@ export class ToolExecutionError extends Error {
  * error types and redacts secrets from unknown errors.
  */
 export function formatError(err: unknown): string {
-  if (err instanceof ToolExecutionError) return err.message;
+  if (err instanceof ToolExecutionError) return redactSecrets(err.message);
   if (err instanceof Error) return redactSecrets(err.message);
-  return String(err);
+  return redactSecrets(String(err));
 }

@@ -11,6 +11,12 @@ import { setSharedReadline } from '../utils/confirm.js';
 
 const HISTORY_FILE = path.join(os.homedir(), '.config', 'nado', 'history');
 const MAX_HISTORY = 1000;
+const SENSITIVE_HISTORY_PATTERNS = [
+  /\bauth\s+set\s+private-key\b/i,
+  /\bprivate[-_ ]?key\b[^\n]*0x[0-9a-f]{64}\b/i,
+  /\bprivate[-_ ]?key\b[^\n]*\b[0-9a-f]{64}\b/i,
+  /\bPRIVATE_KEY\s*=/i,
+];
 
 export function createShellCommand(program: Command): Command {
   return new Command('shell')
@@ -145,18 +151,30 @@ function splitArgs(line: string): string[] {
 function loadHistory(): string[] {
   try {
     const content = fs.readFileSync(HISTORY_FILE, 'utf-8');
-    return content.trim().split('\n').filter(Boolean).reverse();
+    return filterPersistableHistory(content.trim().split('\n').filter(Boolean)).reverse();
   } catch {
     return [];
   }
+}
+
+export function filterPersistableHistory(history: string[]): string[] {
+  return history.filter(
+    (entry) =>
+      !SENSITIVE_HISTORY_PATTERNS.some((pattern) => pattern.test(entry)),
+  );
 }
 
 function saveHistory(rl: readline.Interface): void {
   try {
     ensureConfigDir();
     const history = (rl as unknown as { history: string[] }).history ?? [];
-    const lines = history.slice(0, MAX_HISTORY).reverse();
-    fs.writeFileSync(HISTORY_FILE, lines.join('\n') + '\n');
+    const lines = filterPersistableHistory(history.slice(0, MAX_HISTORY)).reverse();
+    fs.writeFileSync(HISTORY_FILE, lines.join('\n') + '\n', {
+      encoding: 'utf-8',
+      mode: 0o600,
+    });
+    // chmod also protects an existing history file that was created with weaker permissions.
+    fs.chmodSync(HISTORY_FILE, 0o600);
   } catch {
     // Silently ignore history save errors
   }
